@@ -1,9 +1,8 @@
 """Measurement Plug-In Packager helper functions."""
 
 import sys
-from pathlib import Path
-
 import winreg
+from pathlib import Path
 
 
 def _get_nipath(name: str) -> Path:

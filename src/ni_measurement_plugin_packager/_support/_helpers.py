@@ -12,9 +12,9 @@ from nisystemlink.clients.feeds import FeedsClient
 from nisystemlink.clients.feeds.models import CreateFeedRequest, Package, Platform
 
 from ni_measurement_plugin_packager._constants import (
-    PACKAGES,
     CommandLinePrompts,
     FileNames,
+    PACKAGES,
     PyProjectToml,
     StatusMessages,
 )
@@ -186,9 +186,7 @@ def upload_to_systemlink_feed(
     feed = next((item for item in feeds if item.name == feed_name), None)
     if feed is None:
         feed = client.create_feed(
-            CreateFeedRequest(
-                name=feed_name, workspace=workspace_id, platform=Platform.WINDOWS
-            )
+            CreateFeedRequest(name=feed_name, workspace=workspace_id, platform=Platform.WINDOWS)
         )
     if not feed.id:
         raise ValueError(f"Feed '{feed_name}' has no ID.")
