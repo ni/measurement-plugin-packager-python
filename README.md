@@ -30,13 +30,11 @@ and distributing measurement plug-ins efficiently.
 
 ## Installation
 
-1. Download the required wheel files from the latest release:
-    - `ni_measurement_plugin_packager-X.X.X-py3-none-any.whl`
-    - `nisystemlink_feeds_manager-X.X.X-py3-none-any.whl`
-2. Use the following command to install:
+1. Download `ni_measurement_plugin_packager-X.X.X-py3-none-any.whl` from the latest release.
+2. Use the following command to install it and its dependencies from PyPI:
 
     ```bash
-    pip install <path_to_ni_measurement_plugin_packager-X.X.X-py3-none-any.whl> <path_to_nisystemlink_feeds_manager-X.X.X-py3-none-any.whl>
+    pip install <path_to_ni_measurement_plugin_packager-X.X.X-py3-none-any.whl>
     ```
 
 ## Usage
