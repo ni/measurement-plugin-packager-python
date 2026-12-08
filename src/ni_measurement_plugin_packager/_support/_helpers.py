@@ -191,7 +191,8 @@ def upload_to_systemlink_feed(
     if not feed.id:
         raise ValueError(f"Feed '{feed_name}' has no ID.")
 
-    # FeedsClient.upload_package currently sends "overwrite" rather than "shouldOverwrite".
+    # The client sends "overwrite" instead of "shouldOverwrite":
+    # https://github.com/ni/nisystemlink-clients-python/issues/246
     try:
         with package_path.open("rb") as package_file:
             response = requests.post(

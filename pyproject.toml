@@ -37,10 +37,6 @@ bandit = { version = ">=1.7", extras = ["toml"] }
 [tool.bandit]
 exclude_dirs = [".venv"]
 
-[[tool.mypy.overrides]]
-module = "nisystemlink.*"
-ignore_missing_imports = true
-
 [build-system]
 requires = ["poetry-core"]
 build-backend = "poetry.core.masonry.api"
