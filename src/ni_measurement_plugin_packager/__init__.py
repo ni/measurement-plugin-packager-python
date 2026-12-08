@@ -7,7 +7,7 @@ from pathlib import Path
 from typing import Optional
 
 import click
-from nisystemlink_feeds_manager.clients.core import ApiException
+from nisystemlink.clients.core import ApiException
 
 from ni_measurement_plugin_packager._constants import CommandLinePrompts, StatusMessages
 from ni_measurement_plugin_packager._support._helpers import (
@@ -214,7 +214,7 @@ def create_and_upload_package(
                 name=feed_name,
             )
         )
-        logger.error(ex.error.message)
+        logger.error(str(ex))
         logger.error(StatusMessages.CHECK_LOG_FILE)
 
     except PermissionError as error:

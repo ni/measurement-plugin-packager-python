@@ -4,16 +4,17 @@ import subprocess  # nosec: B404
 from logging import FileHandler, Logger
 from pathlib import Path
 from typing import List, Optional
+from urllib.parse import quote
 
-from nisystemlink_feeds_manager.clients.core import ApiException
-from nisystemlink_feeds_manager.clients.feeds.models import UploadPackageResponse
-from nisystemlink_feeds_manager.main import PublishPackagesToSystemLink
-from nisystemlink_feeds_manager.models import PackageInfo
+import requests
+from nisystemlink.clients.core import ApiException, HttpConfiguration
+from nisystemlink.clients.feeds import FeedsClient
+from nisystemlink.clients.feeds.models import CreateFeedRequest, Package, Platform
 
 from ni_measurement_plugin_packager._constants import (
-    PACKAGES,
     CommandLinePrompts,
     FileNames,
+    PACKAGES,
     PyProjectToml,
     StatusMessages,
 )
@@ -114,7 +115,7 @@ def _build_and_upload_packages(
     logger: Logger,
     plugin_root_directory: Path,
     measurement_plugins: List[str],
-    systemlink_client: PublishPackagesToSystemLink,
+    systemlink_client: Optional[tuple[FeedsClient, str, HttpConfiguration]],
     feed_name: Optional[str],
     overwrite_packages: Optional[bool],
 ) -> None:
@@ -146,7 +147,7 @@ def _build_and_upload_packages(
                     name=feed_name,
                 )
             )
-            logger.info(ex.error.message)
+            logger.info(str(ex))
             logger.info(StatusMessages.CHECK_LOG_FILE)
 
         except (KeyError, FileNotFoundError) as ex:
@@ -161,11 +162,11 @@ def _build_and_upload_packages(
 
 
 def upload_to_systemlink_feed(
-    systemlink_client: PublishPackagesToSystemLink,
+    systemlink_client: tuple[FeedsClient, str, HttpConfiguration],
     package_path: Path,
     feed_name: Optional[str],
     overwrite_packages: Optional[bool],
-) -> UploadPackageResponse:
+) -> Package:
     """Upload a package to SystemLink feeds.
 
     Args:
@@ -177,15 +178,44 @@ def upload_to_systemlink_feed(
     Returns:
         Uploaded measurement package response from server.
     """
-    upload_response = systemlink_client.upload_package(
-        package_info=PackageInfo(
-            feed_name=feed_name,
-            path=str(package_path),
-            overwrite=overwrite_packages,
-        )
-    )
+    if not feed_name:
+        raise ValueError("A feed name is required to upload a package.")
 
-    return upload_response
+    client, workspace_id, configuration = systemlink_client
+    feeds = client.query_feeds(platform=Platform.WINDOWS, workspace=workspace_id)
+    feed = next((item for item in feeds if item.name == feed_name), None)
+    if feed is None:
+        feed = client.create_feed(
+            CreateFeedRequest(name=feed_name, workspace=workspace_id, platform=Platform.WINDOWS)
+        )
+    if not feed.id:
+        raise ValueError(f"Feed '{feed_name}' has no ID.")
+
+    # The client sends "overwrite" instead of "shouldOverwrite":
+    # https://github.com/ni/nisystemlink-clients-python/issues/246
+    try:
+        with package_path.open("rb") as package_file:
+            response = requests.post(
+                f"{configuration.server_uri}/nifeed/v1/feeds/{quote(feed.id, safe='')}/packages",
+                headers=configuration.api_keys,
+                params={"shouldOverwrite": str(bool(overwrite_packages)).lower()},
+                files={"package": (package_path.name, package_file, "multipart/form-data")},
+                timeout=60,
+            )
+        response.raise_for_status()
+    except requests.RequestException as ex:
+        message = str(ex)
+        if ex.response is not None:
+            try:
+                body = ex.response.json()
+            except requests.exceptions.JSONDecodeError:
+                body = None
+            if isinstance(body, dict) and isinstance(body.get("error"), dict):
+                detail = body["error"].get("message")
+                if isinstance(detail, str) and detail:
+                    message = f"{message}\n{detail}"
+        raise ApiException(message, inner=ex) from ex
+    return Package(**response.json())
 
 
 def initialize_systemlink_client(
@@ -193,7 +223,7 @@ def initialize_systemlink_client(
     api_url: Optional[str],
     workspace: Optional[str],
     logger: Logger,
-) -> PublishPackagesToSystemLink:
+) -> tuple[FeedsClient, str, HttpConfiguration]:
     """Initialize a client to upload packages to SystemLink.
 
     Args:
@@ -205,35 +235,27 @@ def initialize_systemlink_client(
     Returns:
         Client for publishing the packages to SystemLink.
     """
-    try:
-        systemlink_client = PublishPackagesToSystemLink(
-            server_api_key=api_key,
-            server_url=api_url,
-            workspace_name=workspace,
-        )
-        return systemlink_client
+    if not api_url or not api_key or not workspace:
+        raise ValueError("API URL, API key, and workspace name are required.")
 
-    except KeyError as ex:
-        logger.info(StatusMessages.CLIENT_CREATION_FAILED)
-        logger.debug(ex, exc_info=True)
-        logger.info(StatusMessages.API_URL_KEY_MISSING.format(key=ex))
-        logger.info(StatusMessages.CHECK_LOG_FILE)
-
-    except FileNotFoundError as ex:
-        logger.info(StatusMessages.CLIENT_CREATION_FAILED)
-        logger.debug(ex, exc_info=True)
-        logger.info(ex)
-
-    except ApiException as ex:
-        logger.info(ex.error.message)
-        logger.info(StatusMessages.CHECK_LOG_FILE)
+    configuration = HttpConfiguration(server_uri=api_url, api_key=api_key)
+    response = requests.get(
+        f"{configuration.server_uri}/niauth/v1/auth",
+        headers={"x-ni-api-key": api_key},
+        timeout=60,
+    )
+    response.raise_for_status()
+    for item in response.json()["workspaces"]:
+        if item.get("name") == workspace and item.get("id"):
+            return FeedsClient(configuration=configuration), item["id"], configuration
+    raise ValueError(f"Workspace '{workspace}' was not found or is not accessible.")
 
 
 def process_and_upload_packages(
     logger: Logger,
     plugin_root_directory: Path,
     selected_plugins: str,
-    systemlink_client: PublishPackagesToSystemLink,
+    systemlink_client: Optional[tuple[FeedsClient, str, HttpConfiguration]],
     feed_name: Optional[str],
     overwrite_packages: Optional[bool],
 ) -> None:
