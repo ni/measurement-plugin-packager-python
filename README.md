@@ -39,6 +39,9 @@ and distributing measurement plug-ins efficiently.
 
 ## Usage
 
+Each plug-in directory must contain `measurement.py`, `start.bat`, `pyproject.toml`, and at least
+one `*.serviceconfig` file at its top level. Batch discovery skips incomplete plug-ins.
+
 ### 1. Packaging a Single Measurement Plug-in
 
 The following command takes in `--input-path` specifying the measurement plug-in directory path to

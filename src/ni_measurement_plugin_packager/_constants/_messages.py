@@ -16,6 +16,7 @@ class StatusMessages:
     MISSING_TOML_FILE = "Missing 'pyproject.toml' in directory: '{dir}'."
     MISSING_MEASUREMENT_FILE = "Missing 'measurement.py' in directory: '{dir}'."
     MISSING_BATCH_FILE = "Missing 'start.bat' in directory: '{dir}'."
+    MISSING_SERVICE_CONFIG = "Missing a .serviceconfig file in directory: '{dir}'."
     SUBPROCESS_ERROR = "Command '{cmd}' execution failed with exit status {returncode}."
     TEMPLATE_FILES_GENERATED = "Generated required template files for NI package creation."
     PUBLIC_DIRECTORY_INACCESSIBLE = (
@@ -34,7 +35,10 @@ class StatusMessages:
     ACCESS_DENIED = "Permission denied. Run the tool with administrator privileges."
     API_KEY_MISSING = "Missing API key. Provide a valid key to upload measurement packages."
     PACKAGE_UPLOADED = "Uploaded measurement package '{package_name}' to SystemLink Feed '{feed_name}' successfully."
-    INVALID_PLUGIN = "Invalid measurement plug-in directory: missing required files (measurement.py, start.bat, or pyproject.toml)."
+    INVALID_PLUGIN = (
+        "Invalid measurement plug-in directory: missing required files "
+        "(measurement.py, start.bat, pyproject.toml, or a .serviceconfig file)."
+    )
     UPLOAD_FAILED = "Package upload failed: '{package}' to SystemLink feed '{name}'."
     API_URL_KEY_MISSING = "{key} key is missing in SystemLink client configuration files."
     CLIENT_CREATION_FAILED = "Unable to initialize client for publishing packages to SystemLink."

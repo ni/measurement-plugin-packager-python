@@ -57,6 +57,12 @@ def _is_valid_plugin_directory(plugin_path: Path, logger: Logger) -> bool:
         logger.debug(StatusMessages.MISSING_BATCH_FILE.format(dir=plugin_path))
         valid_file = False
 
+    if valid_file and not any(
+        path.is_file() for path in plugin_path.glob(FileNames.SERVICE_CONFIG_PATTERN)
+    ):
+        logger.error(StatusMessages.MISSING_SERVICE_CONFIG.format(dir=plugin_path))
+        return False
+
     return valid_file
 
 
